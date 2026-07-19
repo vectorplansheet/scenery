@@ -1,0 +1,785 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"/>
+<title>Scenario Builder PRO</title>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:rgba(11,13,16,0.94);--border:rgba(255,255,255,0.07);--accent:#3b9eff;--ag:rgba(59,158,255,0.22);--muted:#6e7480;--danger:#ff4d4d;--warn:#ffdd57;--orange:#ff9f43;--og:rgba(255,159,67,0.25);--r:10px;--mono:'JetBrains Mono',monospace;--head:'Rajdhani',sans-serif}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;font-family:var(--mono);font-size:13px;background:#07080b;color:#d0d5de}
+#map{height:100vh;width:100%}
+.panel{position:absolute;z-index:9999;background:var(--bg);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--border);border-radius:var(--r);box-shadow:0 8px 32px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,0.04)}
+#topUI{left:12px;top:12px;padding:14px 16px;min-width:390px}
+#topUI h3{margin:0 0 12px;font-family:var(--head);font-size:15px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#e0e5ee;display:flex;align-items:center;gap:9px}
+#topUI h3::before{content:'';width:3px;height:15px;background:var(--accent);border-radius:2px;box-shadow:0 0 8px var(--accent);flex-shrink:0}
+.row{display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap;align-items:center}
+button{background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);color:#b8bdc6;padding:7px 11px;border-radius:7px;cursor:pointer;font-family:var(--mono);font-size:12px;font-weight:500;transition:background .12s,border-color .12s,color .12s,box-shadow .12s;white-space:nowrap;line-height:1.4}
+button:hover{background:rgba(255,255,255,0.08);border-color:rgba(255,255,255,0.14);color:#e0e5ee}
+.primary{background:var(--accent)!important;border-color:transparent!important;color:#fff!important;box-shadow:0 2px 10px var(--ag)}
+.primary:hover{background:#5aafff!important;box-shadow:0 4px 16px var(--ag)}
+.danger{border-color:rgba(255,77,77,0.25)!important;color:var(--danger)!important}
+.danger:hover{background:rgba(255,77,77,0.1)!important;border-color:rgba(255,77,77,0.4)!important}
+.trig-btn{border-color:rgba(255,159,67,0.35)!important;color:var(--orange)!important}
+.trig-btn:hover{background:rgba(255,159,67,0.1)!important;border-color:rgba(255,159,67,0.6)!important}
+.trig-btn.on{background:rgba(255,159,67,0.18)!important;border-color:var(--orange)!important;box-shadow:0 0 8px var(--og)!important}
+.active-toggle{background:var(--accent)!important;border-color:transparent!important;color:#fff!important;box-shadow:0 2px 8px var(--ag)}
+.sm{padding:5px 8px;font-size:11px}
+input[type=file]{display:none}
+.chip{padding:6px 10px;background:rgba(255,255,255,0.03);border-radius:7px;border:1px solid rgba(255,255,255,0.07);cursor:pointer;display:flex;align-items:center;gap:5px;color:var(--muted);font-size:12px;transition:background .12s;font-family:var(--mono)}
+.chip:hover{background:rgba(255,255,255,0.07)}
+.stat-row{display:flex;gap:6px;align-items:center}
+.stat{display:flex;align-items:center;gap:4px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);border-radius:6px;padding:4px 8px;font-size:11px;color:var(--muted)}
+.stat span{color:#d0d5de;font-weight:600}
+input[type=range]{width:100%;accent-color:var(--accent);cursor:pointer}
+.help{font-size:11px;color:var(--muted);margin-top:10px;padding:8px 10px;background:rgba(59,158,255,0.05);border:1px solid rgba(59,158,255,0.1);border-radius:7px;line-height:1.65}
+.help strong{color:rgba(100,180,255,0.9);font-weight:600}
+.help.orange{background:rgba(255,159,67,0.05);border-color:rgba(255,159,67,0.2)}
+.help.orange strong{color:var(--orange)}
+#sidebar{right:12px;top:12px;padding:12px;min-width:240px;max-width:280px}
+.sb-title{font-family:var(--head);font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.badge{background:var(--accent);color:#fff;font-size:11px;font-weight:600;padding:2px 7px;border-radius:20px;min-width:22px;text-align:center;box-shadow:0 0 8px var(--ag)}
+.badge.orange{background:var(--orange);box-shadow:0 0 8px var(--og)}
+#targetsList{display:flex;flex-direction:column;gap:6px;max-height:60vh;overflow:auto}
+.ti{padding:8px 10px;border-radius:8px;background:rgba(255,255,255,0.02);border:1px solid rgba(255,255,255,0.05);display:flex;justify-content:space-between;align-items:center;gap:8px;transition:background .12s}
+.ti:hover{background:rgba(255,255,255,0.04)}
+.ti.has-trigger{border-color:rgba(255,159,67,0.3)}
+.modalBg{position:fixed;inset:0;display:none;z-index:20000;background:rgba(0,0,0,.65);backdrop-filter:blur(5px);align-items:center;justify-content:center}
+.modal{background:#0c0e12;border:1px solid rgba(255,255,255,0.08);padding:20px;border-radius:12px;width:360px;color:#e0e5ee;box-shadow:0 24px 60px rgba(0,0,0,.85)}
+.modal h4{margin:0 0 14px;font-family:var(--head);font-size:16px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+label{display:block;margin-top:10px;color:var(--muted);font-size:10px;font-family:var(--mono);text-transform:uppercase;letter-spacing:.07em}
+input:not([type=file]):not([type=range]):not([type=color]),select{width:100%;padding:8px 10px;margin-top:5px;background:#08090c;color:#d0d5de;border:1px solid rgba(255,255,255,0.08);border-radius:7px;font-family:var(--mono);font-size:13px;outline:none;transition:border-color .15s,box-shadow .15s}
+input:not([type=file]):not([type=range]):not([type=color]):focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--ag)}
+select{cursor:pointer}
+input[type=color]{width:100%;height:36px;margin-top:5px;border-radius:7px;border:1px solid rgba(255,255,255,0.08);background:#08090c;cursor:pointer;padding:2px}
+.map-toggle{display:flex;gap:4px;margin-top:12px}
+.map-toggle button{flex:1;font-size:12px}
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.1);border-radius:2px}
+.leaflet-control-zoom a{background:var(--bg)!important;color:#d0d5de!important;border-color:var(--border)!important}
+.leaflet-bar{border:1px solid var(--border)!important;box-shadow:0 4px 12px rgba(0,0,0,.5)!important}
+/* trigger waypoint marker */
+.trig-wp{width:14px;height:14px;background:var(--orange);border-radius:50%;border:2px solid rgba(255,255,255,0.7);box-shadow:0 0 8px var(--og)}
+/* trigger mode indicator */
+#trigMode{position:absolute;left:50%;top:16px;transform:translateX(-50%);z-index:9999;background:rgba(255,159,67,0.15);border:1px solid var(--orange);border-radius:8px;padding:8px 18px;font-family:var(--head);font-size:14px;font-weight:700;letter-spacing:.1em;color:var(--orange);display:none;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="map"></div>
+<div id="trigMode">&#9889; РЕЖИМ ТРИГГЕРА — кликни точку маршрута</div>
+
+<div class="panel" id="topUI">
+  <h3>Scenario Builder PRO</h3>
+  <div class="row">
+    <button id="btnAdd" class="primary">+ Цель</button>
+    <button id="btnImport">&#8679; Импорт</button>
+    <button id="btnExport">&#8681; Экспорт</button>
+    <button id="btnClockBase">&#9202; Время</button>
+    <label class="chip"><input id="fileInput" type="file" accept=".json">&#128193; JSON</label>
+  </div>
+  <div class="row">
+    <button id="btnPlay" class="primary">&#9654; Старт</button>
+    <button id="btnPause">&#9646;&#9646; Пауза</button>
+    <button id="btnStop" class="danger">&#9632; Стоп</button>
+    <div style="margin-left:auto">
+      <div class="stat-row">
+        <div class="stat">&#215;<span id="speedDisplay">100</span></div>
+        <div class="stat">t:&nbsp;<span id="simTime">0:00</span></div>
+        <div class="stat"><span id="simClock">--:--</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="row" style="margin-bottom:4px">
+    <input id="speedRange" type="range" min="1" max="1000" value="100">
+  </div>
+  <div class="help"><strong>ЛКМ</strong> — спавн &nbsp;&nbsp;<strong>Ctrl/СКМ</strong> — точка маршрута &nbsp;&nbsp;<strong>Enter</strong> — сохранить &nbsp;&nbsp;<strong>Backspace</strong> — удалить точку</div>
+  <div class="map-toggle">
+    <button id="btnMapOSM" class="sm">Карта</button>
+    <button id="btnMapSAT" class="sm">Спутник</button>
+    <button id="btnMapSATL" class="active-toggle sm">Спутник + подписи</button>
+  </div>
+  <div class="row" style="margin-top:8px;margin-bottom:0;gap:6px">
+    <input id="coordSearch" type="text" placeholder="50.4501, 30.5234" style="flex:1;padding:7px 10px;background:#08090c;color:#d0d5de;border:1px solid rgba(255,255,255,0.08);border-radius:7px;font-family:var(--mono);font-size:12px;outline:none;transition:border-color .15s" />
+    <button id="btnCoordGo" style="padding:7px 12px;font-size:12px;border-color:rgba(59,158,255,0.3)!important;color:#3b9eff!important">&#8982; Перейти</button>
+  </div>
+</div>
+
+<div class="panel" id="sidebar">
+  <div class="sb-title"><span>Цели</span><span class="badge" id="targetCount">0</span></div>
+  <div id="targetsList"></div>
+</div>
+
+<!-- Main target modal -->
+<div class="modalBg" id="modalBg">
+  <div class="modal">
+    <h4>Новая цель</h4>
+    <label>Скорость (км/ч)</label>
+    <input id="modalSpeed" value="250" type="number" min="0"/>
+    <label>Задержка спавна (мм:сс или сс)</label>
+    <div style="display:flex;gap:6px;align-items:center;margin-top:5px">
+      <input id="modalDelay" value="0:00" type="text" placeholder="0:00" style="margin-top:0;flex:1"/>
+      <button id="btnSimTimeDelay" title="Подставить текущее время симуляции" style="white-space:nowrap;flex-shrink:0;padding:7px 10px;font-size:11px;border-color:rgba(59,158,255,0.3)!important;color:#3b9eff!important">&#9654; Сейчас</button>
+    </div>
+    <label>Цвет маршрута</label>
+    <input id="modalColor" value="#ff4444" type="color"/>
+    <div style="display:flex;gap:8px;margin-top:14px">
+      <button id="modalPlace" class="primary" style="flex:1">Разместить на карте</button>
+      <button id="modalCancel">Отмена</button>
+    </div>
+    <div class="help" style="margin-top:10px">ЛКМ — спавн &nbsp;|&nbsp; Ctrl или СКМ — маршрут &nbsp;|&nbsp; Enter — сохранить</div>
+  </div>
+</div>
+
+<!-- Trigger setup modal -->
+<div class="modalBg" id="trigModalBg">
+  <div class="modal">
+    <h4 style="color:var(--orange)">&#9889; Настройка триггера</h4>
+    <div class="help orange" style="margin:0 0 12px">
+      Самолёт проходит точку → через задержку спавнится КАБ.<br>
+      Маршрут КАБа задаётся отдельно на карте после этого окна.
+    </div>
+    <label>Скорость КАБа (км/ч)</label>
+    <input id="trigSpeed" value="450" type="number" min="1"/>
+    <label>Задержка после точки (сек)</label>
+    <input id="trigDelay" value="12" type="number" min="0" max="120"/>
+    <label>Цвет маршрута КАБа</label>
+    <input id="trigColor" value="#ff9f43" type="color"/>
+    <div style="display:flex;gap:8px;margin-top:14px">
+      <button id="trigPlace" class="primary" style="flex:1;border-color:var(--orange)!important;background:var(--orange)!important">Разместить КАБ</button>
+      <button id="trigCancel">Отмена</button>
+    </div>
+    <div class="help orange" style="margin-top:10px">После «Разместить КАБ»: ЛКМ — точка сброса/спавна, Ctrl/СКМ — маршрут, Enter — сохранить</div>
+  </div>
+</div>
+
+<script>
+const FALLBACK='data:image/svg+xml;base64,'+btoa('<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32"><rect rx="6" width="32" height="32" fill="#2f8ef7"/><circle cx="16" cy="16" r="6" fill="#fff"/></svg>');
+
+/* === Map === */
+const map=L.map('map').setView([50.45,30.52],7);
+const layerOSM=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OSM'});
+const layerSat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'&copy; Esri'});
+const layerLabels=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'&copy; Esri',pane:'overlayPane'});
+// default: satellite + labels
+layerSat.addTo(map);layerLabels.addTo(map);
+
+/* === State === */
+let scenario={targets:[]};
+let editorTemp=null;
+let nextId=1000;
+let lastLL=null;
+
+// Trigger editor state
+let trigState=null; // { parentId, wpIndex, speed, delay, color, ... }
+
+/* === Sim state === */
+let simState='SIM_IDLE'; // SIM_IDLE | SIM_RUNNING | SIM_PAUSED
+let simVT=0, lastRAF=0, simObjs=[], clockBase=null, rafId=null;
+let speedMult=100;
+
+/* === DOM === */
+const $=id=>document.getElementById(id);
+const elTime=$('simTime'),elClock=$('simClock'),elSpd=$('speedDisplay');
+$('speedRange').addEventListener('input',e=>{speedMult=Number(e.target.value);elSpd.textContent=speedMult;});
+elSpd.textContent=speedMult;
+
+/* === Geo utils === */
+const toRad=x=>x*Math.PI/180;
+function haversine(a,b,c,d){
+  const R=6371000,dLa=toRad(c-a),dLo=toRad(d-b);
+  const x=Math.sin(dLa/2)**2+Math.cos(toRad(a))*Math.cos(toRad(c))*Math.sin(dLo/2)**2;
+  return 2*R*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));
+}
+function moveToward(la1,lo1,spd,dt,la2,lo2){
+  const dist=haversine(la1,lo1,la2,lo2);
+  if(!dist||spd*dt>=dist)return[la2,lo2];
+  const f=spd*dt/dist;return[la1+(la2-la1)*f,lo1+(lo2-lo1)*f];
+}
+function bearing(la1,lo1,la2,lo2){
+  const y=Math.sin((lo2-lo1)*Math.PI/180)*Math.cos(la2*Math.PI/180);
+  const x=Math.cos(la1*Math.PI/180)*Math.sin(la2*Math.PI/180)-Math.sin(la1*Math.PI/180)*Math.cos(la2*Math.PI/180)*Math.cos((lo2-lo1)*Math.PI/180);
+  return Math.atan2(y,x)*180/Math.PI;
+}
+function applyRot(marker,la1,lo1,la2,lo2){
+  const el=marker.getElement();if(!el)return;
+  const img=el.querySelector('img');if(!img)return;
+  img.style.transformOrigin='50% 50%';
+  img.style.transform=`rotate(${bearing(la1,lo1,la2,lo2)}deg)`;
+}
+function fmtTime(s){
+  s=Math.max(0,Math.floor(s));
+  const h=Math.floor(s/3600),m=Math.floor((s%3600)/60),ss=s%60;
+  return h>0?`${h}:${String(m).padStart(2,'0')}:${String(ss).padStart(2,'0')}`:`${m}:${String(ss).padStart(2,'0')}`;
+}
+function fmtClock(s){
+  s=Math.floor(s%86400);if(s<0)s+=86400;
+  return`${String(Math.floor(s/3600)).padStart(2,'0')}:${String(Math.floor((s%3600)/60)).padStart(2,'0')}`;
+}
+function parseDelay(v){
+  if(typeof v==='number')return v;
+  v=String(v).trim();
+  if(/^\d+$/.test(v))return Number(v);
+  const p=v.split(':').map(Number);
+  if(p.length===2)return p[0]*60+p[1];
+  if(p.length===3)return p[0]*3600+p[1]*60+p[2];
+  return 0;
+}
+
+/* === Icons === */
+function iconForSpeed(spd){
+  spd=Number(spd);
+  let f='neyst_tip.png';
+  if(spd===0)                      f='EPVO.png';
+  else if(spd>=120&&spd<=121)      f='supercam.png';
+  else if(spd>120&&spd<=200)       f='shahed.png';
+  else if(spd>=950&&spd<=951)      f='kalibr.png';
+  else if(spd>=1000&&spd<=1001)    f='x101.png';
+  else if(spd>=450&&spd<=459)      f='kab.png';
+  else if(spd>=11024&&spd<=11025)  f='Tsirkon.png';
+  else if(spd>=14687&&spd<=14688)  f='Kinzhal.png';
+  else if(spd>=4899&&spd<=4900)    f='Kh-22.png';
+  else if(spd>=1049&&spd<=1050)    f='Kh-59.png';
+  else if(spd>=290&&spd<=291)      f='Lancet.png';
+  else if(spd>=109&&spd<=110)      f='orlan.png';
+  else if(spd>=5400&&spd<=5401)    f='atacms.png';
+  else if(spd>=959&&spd<=960)      f='storm-shadow.png';
+  else if(spd>=190&&spd<=191)      f='lutiy.png';
+  else if(spd>=201&&spd<=202)      f='beaver.png';
+  else if(spd>=3000&&spd<=3001)    f='gmlrs.png';
+  else if(spd>=1100&&spd<=1101)    f='su-24.png';
+  else if(spd>=1002&&spd<=1003)    f='f-16.png';
+  else if(spd>=800&&spd<=801)      f='Su-34.png';
+  else if(spd>=840&&spd<=841)      f='Su-35.png';
+  else if(spd>=1110&&spd<=1111)    f='mirage.png';
+  else if(spd>=205&&spd<=250)      f='vertolet.png';
+  return'icons/'+f;
+}
+function makeDivIcon(url){
+  return L.divIcon({className:'sim-div-icon',html:`<img src="${url}" width="28" height="28" onerror="this.src='${FALLBACK}'" style="transform-origin:50% 50%;pointer-events:none;">`,iconSize:[28,28],iconAnchor:[14,14]});
+}
+function makeStartMarker(t){
+  const m=L.marker(t.spawn,{icon:makeDivIcon(iconForSpeed(t.speed)),interactive:false}).addTo(map);
+  if(t.route.length)setTimeout(()=>applyRot(m,t.spawn[0],t.spawn[1],t.route[0][0],t.route[0][1]),50);
+  return m;
+}
+
+/* ============================================================
+   TRIGGER SYSTEM
+   trigger = { wpIndex, speed, delay, color, spawn, route }
+   stored inside target.triggers[]
+   ============================================================ */
+
+// Enter trigger-placement mode for a given target
+function enterTrigMode(targetId){
+  // show indicator
+  $('trigMode').style.display='block';
+  // highlight waypoints of the parent target as clickable
+  const t=scenario.targets.find(x=>x.id===targetId);
+  if(!t){exitTrigMode();return;}
+
+  // store pending trigger context
+  trigState={
+    parentId:targetId,
+    // these will be filled from modal
+    speed:450, delay:12, color:'#ff9f43',
+    wpIndex:null,
+    // editor phase: null | 'modal' | 'placing'
+    phase:'picking'
+  };
+
+  // make each route waypoint marker clickable for selection
+  if(t._wpMarkers) t._wpMarkers.forEach(m=>map.removeLayer(m));
+  t._wpMarkers=[];
+  const pts=[t.spawn,...t.route];
+  pts.forEach((pt,i)=>{
+    if(i===pts.length-1&&i===0)return; // single point, no sense
+    const m=L.marker(pt,{
+      icon:L.divIcon({className:'',html:'<div class="trig-wp"></div>',iconSize:[14,14],iconAnchor:[7,7]}),
+      interactive:true,zIndexOffset:2000
+    }).addTo(map);
+    m.on('click',()=>onWpPicked(i));
+    t._wpMarkers.push(m);
+  });
+}
+
+function onWpPicked(wpIdx){
+  if(!trigState||trigState.phase!=='picking')return;
+  trigState.wpIndex=wpIdx;
+  trigState.phase='modal';
+  // pre-fill modal
+  $('trigSpeed').value=trigState.speed;
+  $('trigDelay').value=trigState.delay;
+  $('trigColor').value=trigState.color;
+  $('trigModalBg').style.display='flex';
+}
+
+function exitTrigMode(){
+  $('trigMode').style.display='none';
+  $('trigModalBg').style.display='none';
+  // remove wp markers
+  if(trigState){
+    const t=scenario.targets.find(x=>x.id===trigState.parentId);
+    if(t&&t._wpMarkers){t._wpMarkers.forEach(m=>map.removeLayer(m));t._wpMarkers=[];}
+  }
+  trigState=null;
+  cleanupTrigEditor();
+}
+
+// sub-editor for КАБ route placement (reuses same pattern as main editor)
+let trigEditorTemp=null;
+function cleanupTrigEditor(){
+  if(!trigEditorTemp)return;
+  if(trigEditorTemp.spawnMarker)map.removeLayer(trigEditorTemp.spawnMarker);
+  trigEditorTemp.wps.forEach(m=>map.removeLayer(m));
+  if(trigEditorTemp.poly)map.removeLayer(trigEditorTemp.poly);
+  trigEditorTemp=null;
+}
+
+$('trigCancel').onclick=()=>exitTrigMode();
+$('trigPlace').onclick=()=>{
+  if(!trigState)return;
+  trigState.speed=Number($('trigSpeed').value)||450;
+  trigState.delay=Number($('trigDelay').value)||12;
+  trigState.color=$('trigColor').value||'#ff9f43';
+  $('trigModalBg').style.display='none';
+  trigState.phase='placing';
+  trigEditorTemp={spawnMarker:null,wps:[],poly:null};
+  // show help
+  $('trigMode').innerHTML='&#9889; КАБ: ЛКМ — точка сброса, Ctrl/СКМ — маршрут, Enter — сохранить';
+};
+
+function commitTrigger(){
+  if(!trigEditorTemp||!trigEditorTemp.spawnMarker||trigEditorTemp.wps.length<1)return;
+  const sLL=trigEditorTemp.wps[0].getLatLng();
+  const route=trigEditorTemp.wps.slice(1).map(m=>{const l=m.getLatLng();return[l.lat,l.lng];});
+  const trig={
+    wpIndex:trigState.wpIndex,
+    speed:trigState.speed,
+    delay:trigState.delay,
+    color:trigState.color,
+    spawn:[sLL.lat,sLL.lng],
+    route
+  };
+  const parent=scenario.targets.find(x=>x.id===trigState.parentId);
+  if(parent){
+    if(!parent.triggers)parent.triggers=[];
+    parent.triggers.push(trig);
+    // draw КАБ route as dashed line (permanent visual)
+    trig._poly=L.polyline([[sLL.lat,sLL.lng],...route],{color:trig.color,weight:2,dashArray:'4,6',opacity:0.7}).addTo(map);
+    // draw trigger marker on parent route
+    const pts=[parent.spawn,...parent.route];
+    const trigPt=pts[trig.wpIndex];
+    if(trigPt){
+      trig._trigMark=L.marker(trigPt,{
+        icon:L.divIcon({className:'',html:`<div style="width:14px;height:14px;background:${trig.color};border-radius:50%;border:2px solid rgba(255,255,255,0.8);box-shadow:0 0 8px ${trig.color}88"></div>`,iconSize:[14,14],iconAnchor:[7,7]}),
+        interactive:false
+      }).addTo(map);
+    }
+  }
+  cleanupTrigEditor();
+  exitTrigMode();
+  updateList();
+}
+
+/* ============================================================
+   MAIN EDITOR
+   ============================================================ */
+$('btnAdd').onclick=()=>{$('modalBg').style.display='flex';editorTemp=null;};
+$('btnSimTimeDelay').onclick=()=>{ $('modalDelay').value=fmtTime(simVT); };
+$('modalCancel').onclick=()=>{$('modalBg').style.display='none';editorTemp=null;cleanupEditor();};
+$('modalPlace').onclick=()=>{
+  editorTemp={speed:Number($('modalSpeed').value)||200,spawnDelay:parseDelay($('modalDelay').value),color:$('modalColor').value||'#ff4444',spawnMarker:null,wps:[],poly:null};
+  $('modalBg').style.display='none';
+  alert('ЛКМ — спавн. Ctrl или СКМ — маршрут. Enter — сохранить. Backspace — удалить точку.');
+};
+
+map.on('click',e=>{
+  // КАБ placement
+  if(trigState&&trigState.phase==='placing'&&trigEditorTemp){
+    if(!trigEditorTemp.spawnMarker){
+      const m=L.marker(e.latlng,{draggable:true}).addTo(map);
+      m.on('drag',refreshTrigPoly);
+      trigEditorTemp.spawnMarker=m;trigEditorTemp.wps=[m];
+      trigEditorTemp.poly=L.polyline([e.latlng],{color:trigState.color,weight:2}).addTo(map);
+    }
+    return;
+  }
+  // normal editor
+  if(!editorTemp||editorTemp.spawnMarker)return;
+  const m=L.marker(e.latlng,{draggable:true}).addTo(map);
+  m.on('drag',refreshPoly);
+  editorTemp.spawnMarker=m;editorTemp.wps=[m];
+  editorTemp.poly=L.polyline([e.latlng],{color:editorTemp.color,weight:2}).addTo(map);
+});
+
+map.on('mousedown',e=>{
+  if(e.originalEvent.button!==1)return;
+  e.originalEvent.preventDefault();
+  if(trigState&&trigState.phase==='placing'&&trigEditorTemp&&trigEditorTemp.spawnMarker){addTrigWP(map.mouseEventToLatLng(e.originalEvent));return;}
+  if(editorTemp&&editorTemp.spawnMarker)addWP(map.mouseEventToLatLng(e.originalEvent));
+});
+map.on('mousemove',e=>{lastLL=e.latlng;});
+
+document.addEventListener('keydown',e=>{
+  const ctrl=e.code==='ControlLeft'||e.code==='ControlRight';
+  // КАБ editor
+  if(trigState&&trigState.phase==='placing'&&trigEditorTemp){
+    if(ctrl&&trigEditorTemp.spawnMarker&&lastLL){addTrigWP(lastLL);return;}
+    if(e.key==='Enter'&&trigEditorTemp.spawnMarker&&trigEditorTemp.wps.length>=1){commitTrigger();return;}
+    if(e.key==='Backspace'&&trigEditorTemp.wps.length>1){map.removeLayer(trigEditorTemp.wps.pop());refreshTrigPoly();return;}
+    return;
+  }
+  // main editor
+  if(ctrl&&editorTemp&&editorTemp.spawnMarker&&lastLL)addWP(lastLL);
+  if(e.key==='Enter'&&editorTemp&&editorTemp.spawnMarker&&editorTemp.wps.length>1)commitTarget();
+  if(e.key==='Backspace'&&editorTemp&&editorTemp.wps.length>1){map.removeLayer(editorTemp.wps.pop());refreshPoly();}
+  if(e.key==='Escape')exitTrigMode();
+});
+
+function addWP(ll){
+  const m=L.marker(ll,{draggable:true,icon:L.divIcon({className:'',html:'<div style="width:10px;height:10px;background:#3b9eff;border-radius:50%;border:2px solid rgba(255,255,255,0.5)"></div>',iconSize:[10,10]})}).addTo(map);
+  m.on('drag',refreshPoly);editorTemp.wps.push(m);refreshPoly();
+}
+function refreshPoly(){
+  if(!editorTemp)return;
+  const ll=editorTemp.wps.map(m=>m.getLatLng());
+  editorTemp.poly?editorTemp.poly.setLatLngs(ll):(editorTemp.poly=L.polyline(ll,{color:editorTemp.color,weight:2}).addTo(map));
+}
+function addTrigWP(ll){
+  const m=L.marker(ll,{draggable:true,icon:L.divIcon({className:'',html:`<div style="width:10px;height:10px;background:${trigState.color};border-radius:50%;border:2px solid rgba(255,255,255,0.5)"></div>`,iconSize:[10,10]})}).addTo(map);
+  m.on('drag',refreshTrigPoly);trigEditorTemp.wps.push(m);refreshTrigPoly();
+}
+function refreshTrigPoly(){
+  if(!trigEditorTemp)return;
+  const ll=trigEditorTemp.wps.map(m=>m.getLatLng());
+  trigEditorTemp.poly?trigEditorTemp.poly.setLatLngs(ll):(trigEditorTemp.poly=L.polyline(ll,{color:trigState.color,weight:2}).addTo(map));
+}
+function cleanupEditor(){
+  if(!editorTemp)return;
+  if(editorTemp.spawnMarker)map.removeLayer(editorTemp.spawnMarker);
+  editorTemp.wps.forEach(m=>map.removeLayer(m));
+  if(editorTemp.poly)map.removeLayer(editorTemp.poly);
+  editorTemp=null;
+}
+function commitTarget(){
+  const sLL=editorTemp.wps[0].getLatLng();
+  const route=editorTemp.wps.slice(1).map(m=>{const l=m.getLatLng();return[l.lat,l.lng];});
+  const t={id:nextId++,speed:Number(editorTemp.speed),spawnDelay:Number(editorTemp.spawnDelay),spawn:[sLL.lat,sLL.lng],route,color:editorTemp.color,triggers:[]};
+  t._poly=L.polyline([[sLL.lat,sLL.lng],...route],{color:t.color,weight:2,dashArray:'6,4',opacity:1}).addTo(map);
+  t._marker=makeStartMarker(t);
+  scenario.targets.push(t);
+  cleanupEditor();updateList();
+}
+
+/* === Sidebar === */
+function updateList(){
+  const list=$('targetsList');list.innerHTML='';
+  scenario.targets.forEach(t=>{
+    const el=document.createElement('div');
+    el.className='ti'+(t.triggers&&t.triggers.length?' has-trigger':'');
+    const img=document.createElement('img');
+    img.src=iconForSpeed(t.speed);img.style.cssText='width:28px;height:22px;object-fit:contain;border-radius:4px;flex-shrink:0;';
+    img.onerror=function(){this.onerror=null;this.src=FALLBACK;};
+    const info=document.createElement('div');info.style.minWidth='0';
+    const trigCount=t.triggers&&t.triggers.length?` <span class="badge orange" style="font-size:9px;padding:1px 5px">&#9889;${t.triggers.length}</span>`:'';
+    info.innerHTML=`<div style="font-weight:600;font-size:12px;color:#d0d5de;display:flex;align-items:center;gap:4px">ID ${t.id}${trigCount}</div><div style="color:var(--muted);font-size:10px">${t.speed} км/ч · ${fmtTime(t.spawnDelay)}</div>`;
+    const btns=document.createElement('div');btns.style.cssText='display:flex;flex-direction:column;gap:4px;flex-shrink:0';
+    const bShow=document.createElement('button');bShow.className='sm';bShow.textContent='Показать';bShow.onclick=()=>map.setView(t.spawn,12);
+    const bTrig=document.createElement('button');bTrig.className='sm trig-btn';bTrig.innerHTML='&#9889; Триггер';
+    bTrig.onclick=()=>{ if(simState!=='SIM_IDLE'){alert('Остановите симуляцию перед редактированием триггеров');return;} enterTrigMode(t.id); };
+    const bDel=document.createElement('button');bDel.className='sm danger';bDel.textContent='Удалить';bDel.onclick=()=>removeTarget(t.id);
+    btns.append(bShow,bTrig,bDel);
+    const left=document.createElement('div');left.style.cssText='display:flex;gap:8px;align-items:center;min-width:0';
+    left.append(img,info);el.append(left,btns);list.appendChild(el);
+  });
+  $('targetCount').textContent=scenario.targets.length;
+}
+function removeTarget(id){
+  if(!confirm('Удалить цель?'))return;
+  const t=scenario.targets.find(x=>x.id===id);
+  if(t){
+    if(t._poly)map.removeLayer(t._poly);
+    if(t._marker)map.removeLayer(t._marker);
+    if(t._wpMarkers)t._wpMarkers.forEach(m=>map.removeLayer(m));
+    (t.triggers||[]).forEach(tr=>{if(tr._poly)map.removeLayer(tr._poly);if(tr._trigMark)map.removeLayer(tr._trigMark);});
+  }
+  scenario.targets=scenario.targets.filter(x=>x.id!==id);updateList();
+}
+
+/* === Import / Export === */
+$('fileInput').addEventListener('change',ev=>{
+  const f=ev.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=()=>{try{loadScenario(JSON.parse(r.result));}catch(e){alert('Неверный JSON');}};
+  r.readAsText(f);ev.target.value='';
+});
+$('btnImport').onclick=()=>$('fileInput').click();
+$('btnExport').onclick=()=>{
+  if(!scenario.targets.length){alert('Сценарий пуст');return;}
+  const json=JSON.stringify(scenario,(k,v)=>k.startsWith('_')?undefined:v,2);
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([json],{type:'application/json'}));
+  a.download='scenario.json';document.body.appendChild(a);a.click();
+  setTimeout(()=>{document.body.removeChild(a);URL.revokeObjectURL(a.href);},2000);
+};
+function loadScenario(json){
+  if(!json?.targets){alert('Некорректный сценарий');return;}
+  scenario.targets.forEach(t=>{
+    if(t._poly)map.removeLayer(t._poly);if(t._marker)map.removeLayer(t._marker);
+    (t.triggers||[]).forEach(tr=>{if(tr._poly)map.removeLayer(tr._poly);if(tr._trigMark)map.removeLayer(tr._trigMark);});
+  });
+  scenario=json;
+  scenario.targets.forEach(t=>{
+    if(!t.id)t.id=nextId++;
+    if(!t.triggers)t.triggers=[];
+    t._poly=L.polyline([t.spawn,...t.route],{color:t.color||'#ff4444',weight:2,dashArray:'6,4',opacity:1}).addTo(map);
+    t._marker=makeStartMarker(t);
+    t.triggers.forEach(tr=>{
+      tr._poly=L.polyline([tr.spawn,...tr.route],{color:tr.color||'#ff9f43',weight:2,dashArray:'4,6',opacity:0.7}).addTo(map);
+      const pts=[t.spawn,...t.route];const trigPt=pts[tr.wpIndex];
+      if(trigPt)tr._trigMark=L.marker(trigPt,{icon:L.divIcon({className:'',html:`<div style="width:14px;height:14px;background:${tr.color};border-radius:50%;border:2px solid rgba(255,255,255,0.8);box-shadow:0 0 8px ${tr.color}88"></div>`,iconSize:[14,14],iconAnchor:[7,7]}),interactive:false}).addTo(map);
+    });
+  });
+  updateList();
+}
+$('btnClockBase').onclick=()=>{
+  const v=prompt('Время начала (ЧЧ:ММ)');if(!v)return;
+  const p=v.split(':').map(Number);if(p.length<2){alert('Формат ЧЧ:ММ');return;}
+  clockBase=p[0]*3600+p[1]*60;elClock.textContent=fmtClock(clockBase+simVT);
+};
+$('btnMapOSM').onclick=()=>{
+  if(map.hasLayer(layerSat))map.removeLayer(layerSat);
+  if(map.hasLayer(layerLabels))map.removeLayer(layerLabels);
+  if(!map.hasLayer(layerOSM))layerOSM.addTo(map);
+  $('btnMapOSM').classList.add('active-toggle');
+  $('btnMapSAT').classList.remove('active-toggle');
+  $('btnMapSATL').classList.remove('active-toggle');
+};
+$('btnMapSAT').onclick=()=>{
+  if(map.hasLayer(layerOSM))map.removeLayer(layerOSM);
+  if(map.hasLayer(layerLabels))map.removeLayer(layerLabels);
+  if(!map.hasLayer(layerSat))layerSat.addTo(map);
+  $('btnMapOSM').classList.remove('active-toggle');
+  $('btnMapSAT').classList.add('active-toggle');
+  $('btnMapSATL').classList.remove('active-toggle');
+};
+$('btnMapSATL').onclick=()=>{
+  if(map.hasLayer(layerOSM))map.removeLayer(layerOSM);
+  if(!map.hasLayer(layerSat))layerSat.addTo(map);
+  if(!map.hasLayer(layerLabels))layerLabels.addTo(map);
+  $('btnMapOSM').classList.remove('active-toggle');
+  $('btnMapSAT').classList.remove('active-toggle');
+  $('btnMapSATL').classList.add('active-toggle');
+};
+
+/* === Coordinate search === */
+let searchPin=null;
+function parseCoords(raw){
+  raw=raw.trim().replace(/[°'"]/g,'').replace(/\s+/g,' ');
+  // try "lat, lng" or "lat lng" with optional N/S/E/W
+  const num='([+-]?\\d+(?:\\.\\d+)?)';
+  const patterns=[
+    new RegExp(`^${num}[,\\s]+${num}$`),
+    // DMS: 50 27 0.36 N 30 31 24.12 E
+    new RegExp(`^(\\d+)\\s+(\\d+)\\s+(\\d+(?:\\.\\d+)?)\\s*([NS])[,\\s]+(\\d+)\\s+(\\d+)\\s+(\\d+(?:\\.\\d+)?)\\s*([EW])$`,'i'),
+    // DD with N/S E/W suffix: 50.4501 N 30.5234 E
+    new RegExp(`^${num}\\s*([NS])[,\\s]+${num}\\s*([EW])$`,'i'),
+  ];
+  // simple decimal
+  let m=raw.match(patterns[0]);
+  if(m){const la=parseFloat(m[1]),lo=parseFloat(m[2]);if(Math.abs(la)<=90&&Math.abs(lo)<=180)return[la,lo];}
+  // DMS
+  m=raw.match(patterns[1]);
+  if(m){
+    let la=Number(m[1])+Number(m[2])/60+Number(m[3])/3600;if(/s/i.test(m[4]))la=-la;
+    let lo=Number(m[5])+Number(m[6])/60+Number(m[7])/3600;if(/w/i.test(m[8]))lo=-lo;
+    return[la,lo];
+  }
+  // DD N/S E/W
+  m=raw.match(patterns[2]);
+  if(m){
+    let la=parseFloat(m[1]);if(/s/i.test(m[2]))la=-la;
+    let lo=parseFloat(m[3]);if(/w/i.test(m[4]))lo=-lo;
+    return[la,lo];
+  }
+  return null;
+}
+function goToCoords(){
+  const raw=$('coordSearch').value;
+  const coords=parseCoords(raw);
+  if(!coords){
+    $('coordSearch').style.borderColor='rgba(255,77,77,0.6)';
+    setTimeout(()=>$('coordSearch').style.borderColor='',1200);
+    return;
+  }
+  $('coordSearch').style.borderColor='rgba(59,158,255,0.5)';
+  setTimeout(()=>$('coordSearch').style.borderColor='',1200);
+  map.setView(coords,12,{animate:true});
+  if(searchPin)map.removeLayer(searchPin);
+  searchPin=L.circleMarker(coords,{radius:7,color:'#3b9eff',fillColor:'#3b9eff',fillOpacity:0.85,weight:2}).addTo(map);
+  searchPin.bindPopup(`<span style="font-family:monospace;font-size:12px">${coords[0].toFixed(5)}, ${coords[1].toFixed(5)}</span>`).openPopup();
+  searchPin.on('popupclose',()=>{if(searchPin){map.removeLayer(searchPin);searchPin=null;}});
+}
+$('btnCoordGo').onclick=goToCoords;
+$('coordSearch').addEventListener('keydown',e=>{if(e.key==='Enter')goToCoords();});
+
+/* ============================================================
+   SIMULATION
+   ============================================================ */
+function simStart(){
+  if(simState==='SIM_RUNNING')return;
+  if(simState==='SIM_IDLE'){
+    simVT=0;
+    scenario.targets.forEach(t=>{
+      if(t._poly)t._poly.setStyle({opacity:0});
+      if(t._marker)t._marker.setOpacity(0);
+      // also hide trigger route visuals
+      (t.triggers||[]).forEach(tr=>{if(tr._poly)tr._poly.setStyle({opacity:0});if(tr._trigMark)tr._trigMark.setOpacity(0);});
+    });
+    // Build sim objects — flat list includes base targets;
+    // triggered КАБы are spawned dynamically during simulation
+    simObjs=scenario.targets.map(t=>({
+      t, iconUrl:iconForSpeed(t.speed), marker:null, trail:null,
+      firedTriggers:new Set(), // track which trigger indices already fired
+      pendingSpawns:[], // [{spawnAt(VT), trig}]
+      s:{lat:t.spawn[0],lng:t.spawn[1],wi:0,lvt:0,active:false,done:false}
+    }));
+  }
+  simState='SIM_RUNNING';lastRAF=performance.now();
+  updateSimButtons();rafId=requestAnimationFrame(simLoop);
+}
+function simPause(){
+  if(simState!=='SIM_RUNNING')return;
+  simState='SIM_PAUSED';
+  if(rafId){cancelAnimationFrame(rafId);rafId=null;}
+  updateSimButtons();
+}
+function simStop(){
+  simState='SIM_IDLE';
+  if(rafId){cancelAnimationFrame(rafId);rafId=null;}
+  // remove all sim markers/trails including dynamically spawned КАБ
+  simObjs.forEach(o=>{
+    if(o.marker)map.removeLayer(o.marker);
+    if(o.trail)map.removeLayer(o.trail);
+    // spawned КАБ objects
+    (o.spawnedKabs||[]).forEach(k=>{if(k.marker)map.removeLayer(k.marker);if(k.trail)map.removeLayer(k.trail);});
+  });
+  simObjs=[];
+  scenario.targets.forEach(t=>{
+    if(t._poly)t._poly.setStyle({opacity:1});
+    if(t._marker)t._marker.setOpacity(1);
+    (t.triggers||[]).forEach(tr=>{if(tr._poly)tr._poly.setStyle({opacity:.7});if(tr._trigMark)tr._trigMark.setOpacity(1);});
+  });
+  simVT=0;elTime.textContent=fmtTime(0);
+  updateSimButtons();
+}
+function updateSimButtons(){
+  const paused=simState==='SIM_PAUSED';
+  const running=simState==='SIM_RUNNING';
+  $('btnPlay').className=running?'':'primary';
+  $('btnPause').className=paused?'active-toggle':'';
+  $('btnPlay').innerHTML=paused?'&#9654; Продолжить':'&#9654; Старт';
+}
+
+// Spawn a КАБ as a live sim object (dynamic, not in scenario.targets)
+function spawnKab(trig, parentSimObj){
+  const kab={
+    trig,
+    iconUrl:iconForSpeed(trig.speed),
+    marker:null,trail:null,
+    s:{lat:trig.spawn[0],lng:trig.spawn[1],wi:0,lvt:simVT,active:true,done:false}
+  };
+  // create marker immediately
+  kab.marker=L.marker(trig.spawn,{icon:makeDivIcon(kab.iconUrl)}).addTo(map);
+  kab.trail=L.polyline([trig.spawn],{color:trig.color||'#ff9f43',weight:2,opacity:.9}).addTo(map);
+  if(trig.route.length)applyRot(kab.marker,trig.spawn[0],trig.spawn[1],trig.route[0][0],trig.route[0][1]);
+  if(!parentSimObj.spawnedKabs)parentSimObj.spawnedKabs=[];
+  parentSimObj.spawnedKabs.push(kab);
+}
+
+function stepKab(kab,dT){
+  const s=kab.s,trig=kab.trig;
+  if(s.done)return;
+  if(!trig.route.length||s.wi>=trig.route.length){s.done=true;if(kab.marker)map.removeLayer(kab.marker);if(kab.trail)map.removeLayer(kab.trail);return;}
+  const wp=trig.route[s.wi],spd=(trig.speed*1000)/3600;
+  const[nl,nlo]=moveToward(s.lat,s.lng,spd,dT,wp[0],wp[1]);
+  const arrived=(Math.abs(nl-wp[0])<1e-6&&Math.abs(nlo-wp[1])<1e-6)||haversine(s.lat,s.lng,wp[0],wp[1])<1;
+  s.lat=nl;s.lng=nlo;
+  kab.marker.setLatLng([nl,nlo]);applyRot(kab.marker,nl,nlo,wp[0],wp[1]);
+  const lls=kab.trail.getLatLngs();lls.push([nl,nlo]);kab.trail.setLatLngs(lls);
+  if(arrived)s.wi++;
+}
+
+function simLoop(now){
+  if(simState!=='SIM_RUNNING')return;
+  const dt=(now-lastRAF)/1000;lastRAF=now;
+  simVT+=dt*speedMult;
+  elTime.textContent=fmtTime(simVT);
+  if(clockBase!==null)elClock.textContent=fmtClock(clockBase+simVT);
+
+  let allDone=true;
+  simObjs.forEach(o=>{
+    const{t,s}=o;
+
+    // step spawned КАБы
+    (o.spawnedKabs||[]).forEach(k=>{ if(!k.s.done){allDone=false;stepKab(k,dt*speedMult);} });
+    // check pending spawns
+    o.pendingSpawns=o.pendingSpawns.filter(ps=>{
+      if(simVT>=ps.spawnAt){spawnKab(ps.trig,o);return false;}
+      allDone=false;return true;
+    });
+
+    if(s.done)return;
+    allDone=false;
+    if(!s.active&&simVT<t.spawnDelay)return;
+
+    if(!s.active){
+      s.active=true;s.lvt=simVT;
+      o.marker=L.marker([t.spawn[0],t.spawn[1]],{icon:makeDivIcon(o.iconUrl)}).addTo(map);
+      o.trail=L.polyline([t.spawn],{color:t.color||'#ff4444',weight:2,opacity:.9}).addTo(map);
+      s.lat=t.spawn[0];s.lng=t.spawn[1];s.wi=0;
+      if(t.route.length)applyRot(o.marker,s.lat,s.lng,t.route[0][0],t.route[0][1]);
+    }
+
+    const dT=simVT-s.lvt;if(dT<=0)return;s.lvt=simVT;
+    if(!t.route.length||s.wi>=t.route.length){
+      s.done=true;if(o.marker)map.removeLayer(o.marker);if(o.trail)map.removeLayer(o.trail);return;
+    }
+
+    const wp=t.route[s.wi],spd=(t.speed*1000)/3600;
+    const[nl,nlo]=moveToward(s.lat,s.lng,spd,dT,wp[0],wp[1]);
+    const arrived=(Math.abs(nl-wp[0])<1e-6&&Math.abs(nlo-wp[1])<1e-6)||haversine(s.lat,s.lng,wp[0],wp[1])<1;
+    s.lat=nl;s.lng=nlo;
+    o.marker.setLatLng([nl,nlo]);applyRot(o.marker,nl,nlo,wp[0],wp[1]);
+    const lls=o.trail.getLatLngs();lls.push([nl,nlo]);o.trail.setLatLngs(lls);
+
+    // === Check triggers when waypoint is reached ===
+    // wpIndex в триггере: 0=spawn, 1=route[0], 2=route[1]...
+    // s.wi — индекс в route[], поэтому достижение route[s.wi] = wpIndex s.wi+1
+    if(arrived){
+      (t.triggers||[]).forEach((trig,ti)=>{
+        if(!o.firedTriggers.has(ti)&&trig.wpIndex===s.wi+1){
+          o.firedTriggers.add(ti);
+          o.pendingSpawns.push({spawnAt:simVT+trig.delay,trig});
+        }
+      });
+      s.wi++;
+    }
+  });
+
+  if(allDone&&simObjs.length){simStop();return;}
+  rafId=requestAnimationFrame(simLoop);
+}
+
+$('btnPlay').onclick=()=>{if(simState==='SIM_IDLE')simStop();simStart();};
+$('btnPause').onclick=()=>{simState==='SIM_RUNNING'?simPause():simStart();};
+$('btnStop').onclick=()=>simStop();
+
+updateList();
+window._s=scenario;
+</script>
+</body>
+</html>
